@@ -1,16 +1,24 @@
-# React + Vite
+# FAYZ SAMO MED
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+## Run locally
 
-Currently, two official plugins are available:
+1. Install packages with `npm install`.
+2. Copy `.env.example` to `.env` and set `OPENAI_API_KEY` and `ADMIN_PIN`.
+3. Configure Supabase using the steps below if public shared reviews are needed.
+4. Start the website and API with `npm run dev:all`.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+The OpenAI key is only read by the server. If the key is missing or the OpenAI account has no available API quota, AI Doctor uses a limited, safety-focused local response helper. Add API billing/credits for generated OpenAI answers.
 
-## React Compiler
+## Shared reviews with Supabase
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+1. Create a Supabase project.
+2. In Supabase SQL Editor, run `supabase/schema.sql`.
+3. Copy the project URL and the `service_role` secret key from Project Settings → API.
+4. Add `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `ADMIN_PIN` as environment variables in Vercel. Add the same values to local `.env` for development.
+5. Redeploy the Vercel project.
 
-## Expanding the Oxlint configuration
+Keep the Supabase service-role key and admin PIN private. Never add `.env` to Git. The service key is only used by server-side API functions. Review submissions are validated; admins can remove reviews from the Admin panel.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Vercel
+
+Import this repository into Vercel with the Vite preset, build command `npm run build`, and output directory `dist`. The `api/` folder contains Vercel serverless functions for AI Doctor, review storage, and admin verification.

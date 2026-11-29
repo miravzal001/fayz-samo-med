@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Bot, MessageCircle } from 'lucide-react'
 import AIDoctor from './components/AIDoctor'
 import AdminPanel from './components/AdminPanel'
@@ -17,7 +17,7 @@ const services = [
   },
   {
     icon: '👨‍⚕️',
-    title: 'lor korigi',
+    title: 'LOR ko‘rigi',
     text: 'Burun, quloq va tomoq kasalliklarini aniqlash va davolash bo‘yicha professional xizmatlar.',
   },
   {
@@ -62,39 +62,12 @@ const defaultPrices = [
   { name: 'Laboratoriya tekshiruvi', price: '60 000 mingdan 400 000 so’mgacha' },
 ]
 
-const initialComments = [
-  {
-    name: 'Aziza',
-    rating: 5,
-    text: 'Uzoq navbatga qolmasdan tezkor xizmat oldim. Hamma narsa aniq va qulay bo‘ldi.',
-  },
-  {
-    name: 'Javlon',
-    rating: 5,
-    text: 'Doktorlar haqida yaxshi ma’lumot oldim. Rahbarlik ham juda mehribon edi.',
-  },
-  {
-    name: 'Nodira',
-    rating: 4,
-    text: 'Doktorlar juda mehribon va tushunarli bo‘lishdi. Ishdan qoniqib qaytdim.',
-  },
-  {
-    name: 'Sherzod',
-    rating: 5,
-    text: 'Narxlar shaffof va xizmat tezkor. Tavsiya qilaman, ayniqsa pediatrga.',
-  },
-  {
-    name: 'Malika',
-    rating: 5,
-    text: 'Klinikada xavfsizlik va salomatlikka etibor juda yuqori. Rahmat.',
-  },
-]
-
 const starLine = '★'.repeat(5)
 
 function App() {
-  const [comments, setComments] = useState(initialComments)
+  const [comments, setComments] = useState([])
   const [form, setForm] = useState({ name: '', text: '', rating: 5 })
+  const [reviewStatus, setReviewStatus] = useState('')
   const [showAllComments, setShowAllComments] = useState(false)
   const [isVideoMuted, setIsVideoMuted] = useState(true)
   const [isAIDoctorOpen, setIsAIDoctorOpen] = useState(false)
@@ -125,26 +98,62 @@ function App() {
   const clinic = adminData.clinic
   const visibleComments = showAllComments ? comments : comments.slice(0, 3)
 
+  useEffect(() => {
+    let active = true
+    fetch('/api/comments')
+      .then(async (response) => {
+        const data = await response.json()
+        if (!response.ok) throw new Error(data.error || 'Sharhlarni yuklab bo‘lmadi.')
+        if (active && Array.isArray(data.comments)) setComments(data.comments)
+      })
+      .catch(() => {
+        if (active) setReviewStatus('Sharhlarni hammaga ko‘rsatish uchun serverdagi baza sozlanishi kerak.')
+      })
+    return () => { active = false }
+  }, [])
+
   const saveAdminData = (data) => {
     setAdminData(data)
     localStorage.setItem('fayz-samo-admin', JSON.stringify(data))
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
 
     if (!form.name.trim() || !form.text.trim()) {
+      setReviewStatus('Ism va izoh maydonlarini to‘ldiring.')
       return
     }
 
-    const newComment = {
-      name: form.name.trim(),
-      rating: form.rating,
-      text: form.text.trim(),
+    setReviewStatus('Izoh yuborilmoqda...')
+    try {
+      const response = await fetch('/api/comments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: form.name.trim(),
+          rating: form.rating,
+          text: form.text.trim(),
+        }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Izohni yuborib bo‘lmadi.')
+      setComments((previous) => [data.comment, ...previous])
+      setForm({ name: '', text: '', rating: 5 })
+      setReviewStatus('Rahmat! Izohingiz saytga qo‘shildi.')
+    } catch (error) {
+      setReviewStatus(error.message || 'Izoh yuborilmadi. Keyinroq qayta urinib ko‘ring.')
     }
+  }
 
-    setComments((prev) => [newComment, ...prev])
-    setForm({ name: '', text: '', rating: 5 })
+  const deleteComment = async (commentId, pin) => {
+    const response = await fetch(`/api/comments/${encodeURIComponent(commentId)}`, {
+      method: 'DELETE',
+      headers: { 'x-admin-pin': pin },
+    })
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || 'Izohni o‘chirib bo‘lmadi.')
+    setComments((previous) => previous.filter((comment) => comment.id !== commentId))
   }
 
   return (
@@ -414,10 +423,15 @@ function App() {
         <section id="reviews" className="bg-gradient-to-br from-brand-50 to-white py-20">
           <div className="mx-auto grid max-w-7xl gap-8 px-5 lg:grid-cols-[1.1fr_0.9fr] lg:px-8">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-700">Sharhlar</p>
-              <h2 className="mt-3 text-3xl font-black text-slate-900 md:text-4xl">Bemorlarimiz fikri</h2>
+              <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-700">Bemorlar fikri</p>
+              <h2 className="mt-3 text-3xl font-black text-slate-900 md:text-4xl">Bemorlarimizning fikrlari</h2>
 
               <div className="mt-8 space-y-5">
+                {!visibleComments.length && (
+                  <p className="rounded-2xl border border-slate-200 bg-white p-5 text-sm text-slate-500">
+                    Hozircha izohlar yo‘q. Birinchi bo‘lib fikringizni qoldiring.
+                  </p>
+                )}
                 {visibleComments.map((comment, index) => (
                   <div key={`${comment.name}-${index}`} className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
                     <div className="flex items-center justify-between gap-4">
@@ -444,7 +458,7 @@ function App() {
             </div>
 
             <form onSubmit={handleSubmit} className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-soft">
-              <p className="text-2xl font-black text-slate-900">Izoh qoldirish</p>
+              <p className="text-2xl font-black text-slate-900">Fikr qoldiring</p>
               <div className="mt-5 space-y-4">
                 <div>
                   <label className="mb-2 block text-sm font-medium text-slate-700">Ism</label>
@@ -464,11 +478,11 @@ function App() {
                     onChange={(event) => setForm({ ...form, rating: Number(event.target.value) })}
                     className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 outline-none transition focus:border-brand-500 focus:bg-white"
                   >
-                    <option value={5}>5 Yulduz</option>
-                    <option value={4}>4 Yulduz</option>
-                    <option value={3}>3 Yulduz</option>
-                    <option value={2}>2 Yulduz</option>
-                    <option value={1}>1 Yulduz</option>
+                    <option value={5}>5 yulduz</option>
+                    <option value={4}>4 yulduz</option>
+                    <option value={3}>3 yulduz</option>
+                    <option value={2}>2 yulduz</option>
+                    <option value={1}>1 yulduz</option>
                   </select>
                 </div>
 
@@ -479,16 +493,18 @@ function App() {
                     value={form.text}
                     onChange={(event) => setForm({ ...form, text: event.target.value })}
                     className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 outline-none transition focus:border-brand-500 focus:bg-white"
-                    placeholder="Xizmatimiz haqida fikr bildiring..."
+                    placeholder="Xizmatimiz haqida fikringizni yozing..."
                   />
                 </div>
               </div>
+
+              {reviewStatus && <p role="status" className="mt-4 text-sm leading-6 text-slate-600">{reviewStatus}</p>}
 
               <button
                 type="submit"
                 className="mt-6 w-full rounded-full bg-brand-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-700"
               >
-                Yuborish
+                Izohni yuborish
               </button>
             </form>
           </div>
@@ -504,7 +520,7 @@ function App() {
                 Belgilaringizni yozing, AI Doctor yo‘l ko‘rsatsin
               </h2>
               <p className="mt-5 max-w-xl text-lg leading-8 text-slate-600">
-                O‘zbek yoki rus tilida sog‘liq bo‘yicha savol bering. AI alomatlarni aniqlab, zarur mutaxassisni tavsiya qiladi va shoshilinch alomatlarni ajratishga yordam beradi.
+                O‘zbek yoki rus tilida sog‘liq bo‘yicha savol bering. AI umumiy ma’lumot beradi, mos mutaxassisni tavsiya qiladi va shoshilinch belgilarni tanishga yordam beradi.
               </p>
 
               <button
@@ -650,14 +666,18 @@ function App() {
       </button>
 
       <AIDoctor open={isAIDoctorOpen} onClose={() => setIsAIDoctorOpen(false)} doctors={doctors} />
-      <AdminPanel
-        open={isAdminOpen}
-        onClose={() => setIsAdminOpen(false)}
-        doctors={doctors}
-        prices={priceList}
-        clinic={clinic}
-        onSave={saveAdminData}
-      />
+      {isAdminOpen && (
+        <AdminPanel
+          open={isAdminOpen}
+          onClose={() => setIsAdminOpen(false)}
+          doctors={doctors}
+          prices={priceList}
+          clinic={clinic}
+          onSave={saveAdminData}
+          comments={comments}
+          onDeleteComment={deleteComment}
+        />
+      )}
     </div>
   )
 }

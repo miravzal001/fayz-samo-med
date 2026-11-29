@@ -1,26 +1,52 @@
 import { useState } from 'react'
 import { Building2, Plus, Save, Settings, Trash2, UserRound, X } from 'lucide-react'
 
-const ADMIN_PIN = '777277591201109245g'
-
-export default function AdminPanel({ open, onClose, doctors, prices, clinic, onSave }) {
+export default function AdminPanel({ open, onClose, doctors, prices, clinic, onSave, comments, onDeleteComment }) {
   const [pin, setPin] = useState('')
   const [authenticated, setAuthenticated] = useState(false)
+  const [authenticating, setAuthenticating] = useState(false)
   const [draftDoctors, setDraftDoctors] = useState(doctors)
   const [draftPrices, setDraftPrices] = useState(prices)
   const [draftClinic, setDraftClinic] = useState(clinic)
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
+  const [deletingCommentId, setDeletingCommentId] = useState(null)
 
   if (!open) return null
 
-  const authenticate = (event) => {
+  const authenticate = async (event) => {
     event.preventDefault()
-    if (pin === ADMIN_PIN) {
+    setAuthenticating(true)
+    setError('')
+    try {
+      const response = await fetch('/api/admin/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Admin panelga kirib bo‘lmadi.')
       setAuthenticated(true)
-      setError('')
-    } else {
-      setError('PIN kod noto‘g‘ri')
+    } catch (authError) {
+      setError(authError.message || 'PIN kod noto‘g‘ri')
+    } finally {
+      setAuthenticating(false)
+    }
+  }
+
+  const deleteReview = async (comment) => {
+    if (!comment.id) {
+      setError('Bu eski ko‘rgazmali izoh. Umumiy bazaga ulangan izohlarni o‘chirish mumkin.')
+      return
+    }
+    setDeletingCommentId(comment.id)
+    setError('')
+    try {
+      await onDeleteComment(comment.id, pin)
+    } catch (deleteError) {
+      setError(deleteError.message || 'Izohni o‘chirib bo‘lmadi.')
+    } finally {
+      setDeletingCommentId(null)
     }
   }
 
@@ -83,7 +109,7 @@ export default function AdminPanel({ open, onClose, doctors, prices, clinic, onS
             autoFocus
           />
           {error && <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-          <button type="submit" className="mt-5 w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white transition hover:bg-[#2D68C4]">Kirish</button>
+          <button type="submit" disabled={authenticating || !pin} className="mt-5 w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white transition hover:bg-[#2D68C4] disabled:opacity-50">{authenticating ? 'Tekshirilmoqda...' : 'Kirish'}</button>
         </form>
       </div>
     )
@@ -105,6 +131,7 @@ export default function AdminPanel({ open, onClose, doctors, prices, clinic, onS
           <a href="#admin-clinic" className="flex items-center gap-3 rounded-xl bg-slate-100 px-3 py-3 text-sm font-bold text-slate-900"><Building2 size={17} /> Klinik ma’lumotlar</a>
           <a href="#admin-doctors" className="mt-1 flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50"><UserRound size={17} /> Doktorlar</a>
           <a href="#admin-prices" className="mt-1 flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50"><Settings size={17} /> Narxlar</a>
+          <a href="#admin-comments" className="mt-1 flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50"><Trash2 size={17} /> Izohlar</a>
         </aside>
 
         <main className="space-y-5 pb-10">
@@ -142,6 +169,41 @@ export default function AdminPanel({ open, onClose, doctors, prices, clinic, onS
                   <input value={price.price} onChange={(event) => updatePrice(index, 'price', event.target.value)} className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none" />
                 </div>
               ))}
+            </div>
+          </section>
+
+          <section id="admin-comments" className="rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-lg font-black text-slate-900">Bemorlar izohlari</p>
+                <p className="mt-1 text-sm text-slate-500">Bu yerda umumiy bazaga saqlangan izohlarni boshqarasiz.</p>
+              </div>
+              <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-bold text-slate-600">{comments.length}</span>
+            </div>
+            {error && authenticated && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+            <div className="mt-5 space-y-3">
+              {comments.map((comment, index) => (
+                <article key={comment.id || `${comment.name}-${index}`} className="flex items-start justify-between gap-4 rounded-xl border border-slate-200 p-4">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-bold text-slate-900">{comment.name}</p>
+                      <span className="text-sm text-amber-500">{'★'.repeat(comment.rating)}</span>
+                    </div>
+                    <p className="mt-2 break-words text-sm leading-6 text-slate-600">{comment.text}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => deleteReview(comment)}
+                    disabled={deletingCommentId === comment.id}
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                    aria-label={`${comment.name} izohini o‘chirish`}
+                    title="Izohni o‘chirish"
+                  >
+                    <Trash2 size={17} />
+                  </button>
+                </article>
+              ))}
+              {!comments.length && <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">Hozircha izohlar mavjud emas.</p>}
             </div>
           </section>
         </main>
