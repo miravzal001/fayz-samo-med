@@ -47,7 +47,7 @@ const defaultDoctors = [
      abror,
   },
   {
-    name: 'Shomirzayev Javohir Hamidovich',
+    name: 'Xusanov Siddiq Alisherovich',
     specialty: 'Pediatr shifokori',
     experience: '4,5 yil tajriba',
     image:
@@ -57,7 +57,7 @@ const defaultDoctors = [
 
 const defaultPrices = [
   { name: 'Umumiy konsultatsiya', price: '200 000 so‘m' },
-  { name: 'Lor korigi', price: '50 000 so‘m' },
+  { name: 'Lor korigi', price: '80 000 so‘m' },
   { name: 'Pediatr korigi', price: '150 000 so‘m' },
   { name: 'Laboratoriya tekshiruvi', price: '60 000 mingdan 400 000 so’mgacha' },
 ]
