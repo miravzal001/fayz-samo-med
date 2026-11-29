@@ -34,21 +34,21 @@ const services = [
 
 const defaultDoctors = [
   {
-    name: 'Jasur',
-    specialty: 'lor shifokori',
+    name: 'Abdujabborov Jasurbek Abdujalilovich',
+    specialty: 'LOR shifokori',
     experience: '6 yil tajriba',
     image: jasur,
   },
   {
-    name: 'Abror',
-    specialty: 'lor shifokori',
+    name: 'Raimov Abrorbek Avazbekovich',
+    specialty: 'LOR shifokori',
     experience: '4 yil tajriba',
     image:
      abror,
   },
   {
-    name: 'Sidiq',
-    specialty: 'pediatr shifokori',
+    name: 'Shomirzayev Javohir Hamidovich',
+    specialty: 'Pediatr shifokori',
     experience: '4,5 yil tajriba',
     image:
       sidiq,
