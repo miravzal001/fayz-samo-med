@@ -57,9 +57,9 @@ const defaultDoctors = [
 
 const defaultPrices = [
   { name: 'Umumiy konsultatsiya', price: '200 000 so‘m' },
-  { name: 'Lor korigi', price: '80 000 so‘m' },
-  { name: 'Pediatr korigi', price: '150 000 so‘m' },
-  { name: 'Laboratoriya tekshiruvi', price: '60 000 mingdan 400 000 so’mgacha' },
+  { name: 'LOR ko‘rigi', price: '80 000 so‘m' },
+  { name: 'Pediatr ko‘rigi', price: '150 000 so‘m' },
+  { name: 'Laboratoriya tekshiruvi', price: '60 000 so‘mdan 400 000 so‘mgacha' },
 ]
 
 const starLine = '★'.repeat(5)
@@ -229,7 +229,7 @@ function App() {
                 Siz uchun qulay va ishonchli tibbiy xizmat.
               </h1>
               <p className="mt-6 max-w-lg text-lg leading-8 text-slate-100/90">
-                Fayz Samo Med klinikasi mutaxassis doktorlar, zamonaviy diagnostika va individual yondashuv orqali har bir bemor uchun eng yaxshi xizmatni taqdim etadi.
+                FAYZ SAMO MED klinikasi tajribali shifokorlar, zamonaviy diagnostika va individual yondashuv orqali har bir bemorga sifatli tibbiy xizmat ko‘rsatadi.
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -433,7 +433,7 @@ function App() {
                   </p>
                 )}
                 {visibleComments.map((comment, index) => (
-                  <div key={`${comment.name}-${index}`} className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <div key={comment.id || `${comment.name}-${index}`} className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
                     <div className="flex items-center justify-between gap-4">
                       <p className="text-lg font-bold text-slate-900">{comment.name}</p>
                       <span className="text-sm font-semibold text-amber-500">{comment.rating}{' '}{starLine.slice(0, comment.rating)}</span>

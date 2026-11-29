@@ -6,6 +6,9 @@ import aiDoctorHandler from './api/ai-doctor/chat.js'
 import verifyAdminHandler from './api/admin/verify.js'
 import commentsHandler from './api/comments.js'
 import deleteCommentHandler from './api/comments/[id].js'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import { randomUUID } from 'node:crypto'
 
 const app = express()
 const port = Number(process.env.PORT || 3001)
@@ -21,11 +24,66 @@ const chatLimiter = rateLimit({
   message: { error: 'So‘rovlar soni oshdi. Bir daqiqadan so‘ng qayta urinib ko‘ring.' },
 })
 
+const localReviewsFile = path.resolve('data/local-reviews.json')
+
+async function readLocalReviews() {
+  try {
+    const content = await fs.readFile(localReviewsFile, 'utf8')
+    const reviews = JSON.parse(content)
+    return Array.isArray(reviews) ? reviews : []
+  } catch {
+    return []
+  }
+}
+
+async function writeLocalReviews(reviews) {
+  await fs.mkdir(path.dirname(localReviewsFile), { recursive: true })
+  await fs.writeFile(localReviewsFile, JSON.stringify(reviews, null, 2), 'utf8')
+}
+
 app.get('/api/health', (_request, response) => response.json({ ok: true }))
 app.post('/api/ai-doctor/chat', chatLimiter, aiDoctorHandler)
-app.all('/api/admin/verify', verifyAdminHandler)
-app.all('/api/comments', commentsHandler)
-app.all('/api/comments/:id', deleteCommentHandler)
+app.all('/api/admin/verify', (request, response) => {
+  if (process.env.ADMIN_PIN || process.env.SUPABASE_URL) return verifyAdminHandler(request, response)
+  if (request.method !== 'POST') return response.status(405).json({ error: 'Faqat POST so‘rovi qabul qilinadi.' })
+  return String(request.body?.pin || '') === '123456'
+    ? response.json({ authenticated: true })
+    : response.status(401).json({ error: 'PIN kod noto‘g‘ri.' })
+})
+app.all('/api/comments', async (request, response) => {
+  if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) return commentsHandler(request, response)
+
+  if (request.method === 'GET') {
+    return response.json({ comments: await readLocalReviews() })
+  }
+
+  if (request.method === 'POST') {
+    const name = String(request.body?.name || '').trim().slice(0, 60)
+    const text = String(request.body?.text || '').trim().slice(0, 1000)
+    const rating = Number(request.body?.rating)
+    if (!name || !text || !Number.isInteger(rating) || rating < 1 || rating > 5) {
+      return response.status(400).json({ error: 'Ism, izoh va 1 dan 5 gacha baho kiriting.' })
+    }
+    const comment = { id: randomUUID(), name, text, rating, created_at: new Date().toISOString() }
+    const reviews = await readLocalReviews()
+    reviews.unshift(comment)
+    await writeLocalReviews(reviews)
+    return response.status(201).json({ comment })
+  }
+
+  return response.status(405).json({ error: 'Method not allowed' })
+})
+app.delete('/api/comments/:id', async (request, response) => {
+  if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) return deleteCommentHandler(request, response)
+  const adminPin = process.env.ADMIN_PIN || '123456'
+  if (String(request.headers['x-admin-pin'] || '') !== adminPin) {
+    return response.status(401).json({ error: 'Admin PIN tasdiqlanmadi.' })
+  }
+  const reviews = await readLocalReviews()
+  const remaining = reviews.filter((review) => review.id !== request.params.id)
+  await writeLocalReviews(remaining)
+  return response.json({ deleted: true })
+})
 
 app.listen(port, () => {
   console.log(`FAYZ SAMO MED API: http://localhost:${port}`)
