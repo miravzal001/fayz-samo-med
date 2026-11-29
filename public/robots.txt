@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://fayz-samo-med.vercel.app/sitemap.xml
