@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import gsap from 'gsap'
 import { Bot, LoaderCircle, Send, Trash2, X } from 'lucide-react'
 
 const initialMessage = {
@@ -12,6 +13,7 @@ export default function AIDoctor({ open, onClose, doctors }) {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const scrollRef = useRef(null)
+  const panelRef = useRef(null)
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' })
@@ -19,9 +21,19 @@ export default function AIDoctor({ open, onClose, doctors }) {
 
   useEffect(() => {
     if (!open) return
+    const context = gsap.context(() => {
+      gsap.fromTo('[data-ai-panel]',
+        { y: 28, opacity: 0, scale: 0.985 },
+        { y: 0, opacity: 1, scale: 1, duration: 0.45, ease: 'power3.out' },
+      )
+    }, panelRef)
+
     const handleKey = (event) => event.key === 'Escape' && onClose()
     window.addEventListener('keydown', handleKey)
-    return () => window.removeEventListener('keydown', handleKey)
+    return () => {
+      window.removeEventListener('keydown', handleKey)
+      context.revert()
+    }
   }, [open, onClose])
 
   const sendMessage = async (event) => {
@@ -73,7 +85,7 @@ export default function AIDoctor({ open, onClose, doctors }) {
 
   return (
     <div className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-950/55 p-0 backdrop-blur-sm md:items-center md:p-5" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <div className="flex h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[24px] bg-white shadow-2xl md:h-[680px] md:rounded-[24px]" role="dialog" aria-modal="true" aria-label="AI Doctor chat">
+      <div ref={panelRef} data-ai-panel className="flex h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[24px] bg-white shadow-2xl md:h-[680px] md:rounded-[24px]" role="dialog" aria-modal="true" aria-label="AI Doctor chat">
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#2D68C4] text-white shadow-lg shadow-blue-500/20">

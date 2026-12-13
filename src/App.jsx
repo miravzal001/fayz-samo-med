@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { Bot, MessageCircle } from 'lucide-react'
 import AIDoctor from './components/AIDoctor'
 import AdminPanel from './components/AdminPanel'
@@ -82,6 +84,8 @@ function App() {
   const [isVideoMuted, setIsVideoMuted] = useState(true)
   const [isAIDoctorOpen, setIsAIDoctorOpen] = useState(false)
   const [isAdminOpen, setIsAdminOpen] = useState(false)
+  const pageRef = useRef(null)
+  const visitorPanelRef = useRef(null)
   const [adminData, setAdminData] = useState(() => {
     const saved = localStorage.getItem('fayz-samo-admin')
     if (saved) {
@@ -108,6 +112,62 @@ function App() {
   const clinic = adminData.clinic
   const visibleComments = showAllComments ? comments : comments.slice(0, 3)
   const visitorInitial = visitor?.name?.trim()?.charAt(0)?.toLocaleUpperCase('uz-UZ') || ''
+
+  useEffect(() => {
+    gsap.registerPlugin(ScrollTrigger)
+
+    const context = gsap.context(() => {
+      gsap.from('[data-hero-entrance]', {
+        y: 34,
+        opacity: 0,
+        duration: 0.9,
+        stagger: 0.12,
+        ease: 'power3.out',
+      })
+
+      gsap.utils.toArray('[data-reveal]').forEach((element) => {
+        gsap.from(element, {
+          y: 42,
+          opacity: 0,
+          duration: 0.85,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: element,
+            start: 'top 88%',
+            once: true,
+          },
+        })
+      })
+
+      gsap.utils.toArray('[data-stagger]').forEach((group) => {
+        gsap.from(group.children, {
+          y: 28,
+          opacity: 0,
+          duration: 0.65,
+          stagger: 0.09,
+          ease: 'power2.out',
+          scrollTrigger: {
+            trigger: group,
+            start: 'top 86%',
+            once: true,
+          },
+        })
+      })
+    }, pageRef)
+
+    return () => context.revert()
+  }, [])
+
+  useEffect(() => {
+    if (visitor) return
+    const context = gsap.context(() => {
+      gsap.fromTo('[data-visitor-modal]',
+        { y: 30, opacity: 0, scale: 0.975 },
+        { y: 0, opacity: 1, scale: 1, duration: 0.55, ease: 'power3.out' },
+      )
+    }, visitorPanelRef)
+    return () => context.revert()
+  }, [visitor])
 
   useEffect(() => {
     let active = true
@@ -207,10 +267,10 @@ function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800">
+    <div ref={pageRef} className="min-h-screen bg-slate-50 text-slate-800">
       {!visitor && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/70 p-5 backdrop-blur-md">
-          <form onSubmit={submitVisitor} className="w-full max-w-md rounded-[24px] bg-white p-6 shadow-2xl">
+        <div ref={visitorPanelRef} className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/70 p-5 backdrop-blur-md">
+          <form data-visitor-modal onSubmit={submitVisitor} className="w-full max-w-md rounded-[24px] bg-white p-6 shadow-2xl">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-2xl font-black text-brand-700">F</div>
             <h2 className="mt-5 text-2xl font-black text-slate-900">Xush kelibsiz!</h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">Saytimizdan foydalanish uchun ismingizni kiriting. Telefon raqami ixtiyoriy.</p>
@@ -311,13 +371,13 @@ function App() {
           <div className="absolute inset-0 bg-slate-900/35 backdrop-blur-[1px]" />
           <div className="relative mx-auto grid max-w-7xl gap-10 px-5 py-16 lg:grid-cols-[1.2fr_0.8fr] lg:px-8 lg:py-24">
             <div className="flex flex-col justify-center">
-              <span className="mb-5 inline-flex w-fit items-center rounded-full border border-white/50 bg-white/70 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-brand-700 shadow-sm backdrop-blur-sm">
+              <span data-hero-entrance className="mb-5 inline-flex w-fit items-center rounded-full border border-white/50 bg-white/70 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-brand-700 shadow-sm backdrop-blur-sm">
                 Salomatlik – eng muhim
               </span>
-              <h1 className="max-w-xl text-4xl font-black tracking-tight text-white md:text-5xl lg:text-6xl">
+              <h1 data-hero-entrance className="max-w-xl text-4xl font-black tracking-tight text-white md:text-5xl lg:text-6xl">
                 Siz uchun qulay va ishonchli tibbiy xizmat.
               </h1>
-              <p className="mt-6 max-w-lg text-lg leading-8 text-slate-100/90">
+              <p data-hero-entrance className="mt-6 max-w-lg text-lg leading-8 text-slate-100/90">
                 FAYZ SAMO MED klinikasi tajribali shifokorlar, zamonaviy diagnostika va individual yondashuv orqali har bir bemorga sifatli tibbiy xizmat ko‘rsatadi.
               </p>
 
@@ -399,12 +459,12 @@ function App() {
         </section>
 
         <section id="services" className="mx-auto max-w-7xl px-5 py-20 lg:px-8">
-          <div className="mb-10 text-center">
+          <div data-reveal className="mb-10 text-center">
             <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-700">Xizmatlar</p>
             <h2 className="mt-3 text-3xl font-black text-slate-900 md:text-4xl">Bemorlarimiz uchun to‘liq xizmat ko‘rsatamiz</h2>
           </div>
 
-          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+          <div data-stagger className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
             {services.map((service) => (
               <div key={service.title} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-soft">
                 <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-2xl shadow-sm">
@@ -424,7 +484,7 @@ function App() {
               <h2 className="mt-3 text-3xl font-black md:text-4xl">Yuqori malakali mutaxassislar</h2>
             </div>
 
-            <div className="grid gap-8 md:grid-cols-3">
+            <div data-stagger className="grid gap-8 md:grid-cols-3">
               {doctors.map((doctor, index) => (
                 <div key={doctor.name} className="relative h-[420px] overflow-hidden rounded-[28px] border border-slate-700 bg-slate-800 shadow-soft">
                   <img
@@ -456,7 +516,7 @@ function App() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-3 border-y border-slate-200">
+              <div data-stagger className="grid grid-cols-3 border-y border-slate-200">
                 {[
                   { number: '01', title: 'Bog‘laning', text: 'Telefon yoki Instagram orqali qulay vaqtni tanlang.' },
                   { number: '02', title: 'Tekshiruv', text: 'Mutaxassis bemorning holatini batafsil ko‘rib chiqadi.' },
@@ -491,12 +551,12 @@ function App() {
         </section>
 
         <section id="prices" className="mx-auto max-w-7xl px-5 py-20 lg:px-8">
-          <div className="mb-10 text-center">
+          <div data-reveal className="mb-10 text-center">
             <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-700">Narxlar</p>
             <h2 className="mt-3 text-3xl font-black text-slate-900 md:text-4xl">Shaffof narxlar va qulay xizmat</h2>
           </div>
 
-          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+          <div data-stagger className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
             {priceList.map((item) => (
               <div key={item.name} className="rounded-[28px] border border-slate-200 bg-white p-6 shadow-sm">
                 <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-xl text-brand-700">
@@ -510,7 +570,7 @@ function App() {
         </section>
 
         <section id="reviews" className="bg-gradient-to-br from-brand-50 to-white py-20">
-          <div className="mx-auto grid max-w-7xl gap-8 px-5 lg:grid-cols-[1.1fr_0.9fr] lg:px-8">
+          <div data-reveal className="mx-auto grid max-w-7xl gap-8 px-5 lg:grid-cols-[1.1fr_0.9fr] lg:px-8">
             <div>
               <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-700">Bemorlar fikri</p>
               <h2 className="mt-3 text-3xl font-black text-slate-900 md:text-4xl">Bemorlarimizning fikrlari</h2>
@@ -600,7 +660,7 @@ function App() {
         </section>
 
         <section id="ai-doctor" className="overflow-hidden bg-[#EAF2FC] py-20">
-          <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 lg:grid-cols-[1.05fr_0.95fr] lg:px-8">
+          <div data-reveal className="mx-auto grid max-w-7xl items-center gap-10 px-5 lg:grid-cols-[1.05fr_0.95fr] lg:px-8">
             <div>
               <p className="flex items-center gap-2 text-sm font-bold uppercase tracking-[0.18em] text-[#2D68C4]">
                 <span className="h-2 w-2 rounded-full bg-emerald-500" /> AI Doctor online
@@ -655,7 +715,7 @@ function App() {
 
         <section id="location" className="border-y border-slate-200 bg-slate-50 py-20">
           <div className="mx-auto max-w-7xl px-5 lg:px-8">
-            <div className="grid overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-soft lg:grid-cols-[0.85fr_1.15fr]">
+            <div data-reveal className="grid overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-soft lg:grid-cols-[0.85fr_1.15fr]">
               <div className="flex flex-col justify-center p-8 md:p-10">
                 <p className="text-sm font-semibold uppercase tracking-[0.2em] text-brand-700">Bizning manzil</p>
                 <h2 className="mt-3 text-3xl font-black text-slate-900 md:text-4xl">Klinikamizga osongina yetib oling</h2>

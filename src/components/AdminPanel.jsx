@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import gsap from 'gsap'
 import { Building2, Plus, Save, Settings, Trash2, UserRound, X } from 'lucide-react'
 
 export default function AdminPanel({ open, onClose, doctors, prices, clinic, onSave, comments, onDeleteComment, visitors, onLoadVisitors }) {
@@ -11,6 +12,18 @@ export default function AdminPanel({ open, onClose, doctors, prices, clinic, onS
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
   const [deletingCommentId, setDeletingCommentId] = useState(null)
+  const panelRef = useRef(null)
+
+  useEffect(() => {
+    if (!open) return
+    const context = gsap.context(() => {
+      gsap.fromTo('[data-admin-modal]',
+        { y: 24, opacity: 0, scale: 0.985 },
+        { y: 0, opacity: 1, scale: 1, duration: 0.38, ease: 'power3.out' },
+      )
+    }, panelRef)
+    return () => context.revert()
+  }, [open])
 
   useEffect(() => {
     if (authenticated && onLoadVisitors) {
@@ -107,8 +120,8 @@ export default function AdminPanel({ open, onClose, doctors, prices, clinic, onS
 
   if (!authenticated) {
     return (
-      <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/60 p-5 backdrop-blur-sm" onMouseDown={(event) => event.target === event.currentTarget && closePanel()}>
-        <form onSubmit={authenticate} className="w-full max-w-sm rounded-[24px] bg-white p-6 shadow-2xl">
+      <div ref={panelRef} className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/60 p-5 backdrop-blur-sm" onMouseDown={(event) => event.target === event.currentTarget && closePanel()}>
+        <form data-admin-modal onSubmit={authenticate} className="w-full max-w-sm rounded-[24px] bg-white p-6 shadow-2xl">
           <div className="mb-6 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-900 text-white"><Settings size={21} /></div>
@@ -133,7 +146,7 @@ export default function AdminPanel({ open, onClose, doctors, prices, clinic, onS
   }
 
   return (
-    <div className="fixed inset-0 z-[110] bg-slate-100">
+    <div ref={panelRef} data-admin-modal className="fixed inset-0 z-[110] bg-slate-100">
       <div className="flex h-16 items-center justify-between border-b border-slate-200 bg-white px-4 md:px-6">
         <div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white"><Settings size={19} /></div><p className="font-black text-slate-900">Admin panel</p></div>
         <div className="flex items-center gap-2">

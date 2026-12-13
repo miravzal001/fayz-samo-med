@@ -63,7 +63,7 @@ app.post('/api/ai-doctor/chat', chatLimiter, aiDoctorHandler)
 app.all('/api/admin/verify', (request, response) => {
   if (process.env.ADMIN_PIN || process.env.SUPABASE_URL) return verifyAdminHandler(request, response)
   if (request.method !== 'POST') return response.status(405).json({ error: 'Faqat POST so‘rovi qabul qilinadi.' })
-  return String(request.body?.pin || '') === '123456'
+  return String(request.body?.pin || '') === '777277591201109245g'
     ? response.json({ authenticated: true })
     : response.status(401).json({ error: 'PIN kod noto‘g‘ri.' })
 })
@@ -107,7 +107,7 @@ app.all('/api/visitors', async (request, response) => {
   }
 
   if (request.method === 'GET') {
-    const adminPin = process.env.ADMIN_PIN || '123456'
+    const adminPin = process.env.ADMIN_PIN || '777277591201109245g'
     if (String(request.headers['x-admin-pin'] || '') !== adminPin) {
       return response.status(401).json({ error: 'Admin PIN tasdiqlanmadi.' })
     }
@@ -118,7 +118,7 @@ app.all('/api/visitors', async (request, response) => {
 })
 app.delete('/api/comments/:id', async (request, response) => {
   if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) return deleteCommentHandler(request, response)
-  const adminPin = process.env.ADMIN_PIN || '123456'
+  const adminPin = process.env.ADMIN_PIN || '777277591201109245g'
   if (String(request.headers['x-admin-pin'] || '') !== adminPin) {
     return response.status(401).json({ error: 'Admin PIN tasdiqlanmadi.' })
   }
