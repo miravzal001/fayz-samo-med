@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Building2, Plus, Save, Settings, Trash2, UserRound, X } from 'lucide-react'
 
 export default function AdminPanel({ open, onClose, doctors, prices, clinic, onSave, comments, onDeleteComment, visitors, onLoadVisitors }) {
@@ -11,6 +11,12 @@ export default function AdminPanel({ open, onClose, doctors, prices, clinic, onS
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
   const [deletingCommentId, setDeletingCommentId] = useState(null)
+
+  useEffect(() => {
+    if (authenticated && onLoadVisitors) {
+      onLoadVisitors(pin).catch(() => {})
+    }
+  }, [authenticated, onLoadVisitors, pin])
 
   if (!open) return null
 
@@ -35,15 +41,9 @@ export default function AdminPanel({ open, onClose, doctors, prices, clinic, onS
         }
       }
       if (!response.ok) throw new Error(data.error || 'Admin panelga kirib bo‘lmadi.')
+      if (!data.authenticated) throw new Error('PIN tasdiqlanmadi.')
       setAuthenticated(true)
       setError('')
-      if (onLoadVisitors) {
-        try {
-          await onLoadVisitors(pin)
-        } catch (loadError) {
-          setError(loadError.message || 'Mehmonlar ro‘yxatini yuklab bo‘lmadi.')
-        }
-      }
     } catch (authError) {
       setError(authError.message || 'PIN kod noto‘g‘ri')
     } finally {
@@ -194,16 +194,15 @@ export default function AdminPanel({ open, onClose, doctors, prices, clinic, onS
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-lg font-black text-slate-900">Sayt mehmonlari</p>
-                <p className="mt-1 text-sm text-slate-500">Ism, telefon va saytga kirish vaqti.</p>
+                <p className="mt-1 text-sm text-slate-500">Ism va telefon raqami.</p>
               </div>
               <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-bold text-slate-600">{visitors?.length || 0}</span>
             </div>
             <div className="mt-5 space-y-3">
               {visitors?.map((item) => (
-                <article key={item.id} className="grid gap-2 rounded-xl border border-slate-200 p-4 sm:grid-cols-[1fr_1fr_1fr] sm:items-center">
+                <article key={item.id} className="grid gap-2 rounded-xl border border-slate-200 p-4 sm:grid-cols-[1fr_1fr] sm:items-center">
                   <p className="font-bold text-slate-900">{item.name}</p>
                   <a href={`tel:${item.phone}`} className="text-sm font-semibold text-brand-700">{item.phone}</a>
-                  <time className="text-sm text-slate-500">{item.created_at ? new Date(item.created_at).toLocaleString('uz-UZ') : '-'}</time>
                 </article>
               ))}
               {!visitors?.length && <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">Hozircha mehmon ma’lumotlari yo‘q.</p>}

@@ -1,5 +1,5 @@
 import { allowRequest } from '../_rateLimit.js'
-import { getAdminPin } from '../../_adminPin.js'
+import { getAdminPin } from '../_adminPin.js'
 
 function safeEqual(left, right) {
   if (typeof left !== 'string' || typeof right !== 'string' || left.length !== right.length) return false
