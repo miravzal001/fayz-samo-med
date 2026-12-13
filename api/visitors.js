@@ -1,3 +1,5 @@
+import { getAdminPin } from './_adminPin.js'
+
 function safeEqual(left, right) {
   if (typeof left !== 'string' || typeof right !== 'string' || left.length !== right.length) return false
   let difference = 0
@@ -35,8 +37,8 @@ export default async function handler(request, response) {
     }
 
     if (request.method === 'GET') {
-      const adminPin = process.env.ADMIN_PIN
-      if (!adminPin || !safeEqual(String(request.headers['x-admin-pin'] || ''), adminPin)) {
+      const adminPin = getAdminPin()
+      if (!safeEqual(String(request.headers['x-admin-pin'] || ''), adminPin)) {
         return response.status(401).json({ error: 'Admin PIN tasdiqlanmadi.' })
       }
       const result = await fetch(`${url}/rest/v1/visitors?select=id,name,phone,created_at&order=created_at.desc&limit=500`, { headers })

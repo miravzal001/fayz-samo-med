@@ -1,4 +1,5 @@
 import { allowRequest } from '../_rateLimit.js'
+import { getAdminPin } from '../_adminPin.js'
 
 function safeEqual(left, right) {
   if (typeof left !== 'string' || typeof right !== 'string' || left.length !== right.length) return false
@@ -12,8 +13,7 @@ export default function handler(request, response) {
   if (!allowRequest(request, 'admin-pin', 5, 15 * 60 * 1000)) {
     return response.status(429).json({ error: 'Urinishlar soni oshdi. 15 daqiqadan so‘ng qayta urinib ko‘ring.' })
   }
-  const pin = process.env.ADMIN_PIN
-  if (!pin) return response.status(503).json({ error: 'Admin kirishi serverda sozlanmagan.' })
+  const pin = getAdminPin()
   if (!safeEqual(String(request.body?.pin || ''), pin)) return response.status(401).json({ error: 'PIN kod noto‘g‘ri.' })
   return response.status(200).json({ authenticated: true })
 }

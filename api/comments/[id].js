@@ -1,4 +1,5 @@
 import { allowRequest } from '../_rateLimit.js'
+import { getAdminPin } from '../../_adminPin.js'
 
 function safeEqual(left, right) {
   if (typeof left !== 'string' || typeof right !== 'string' || left.length !== right.length) return false
@@ -13,8 +14,8 @@ export default async function handler(request, response) {
     return response.status(429).json({ error: 'O‘chirish limiti tugadi. Keyinroq qayta urinib ko‘ring.' })
   }
 
-  const adminPin = process.env.ADMIN_PIN
-  if (!adminPin || !safeEqual(String(request.headers['x-admin-pin'] || ''), adminPin)) {
+  const adminPin = getAdminPin()
+  if (!safeEqual(String(request.headers['x-admin-pin'] || ''), adminPin)) {
     return response.status(401).json({ error: 'Admin PIN tasdiqlanmadi.' })
   }
 
