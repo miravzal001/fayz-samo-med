@@ -36,7 +36,14 @@ export default function AdminPanel({ open, onClose, doctors, prices, clinic, onS
       }
       if (!response.ok) throw new Error(data.error || 'Admin panelga kirib bo‘lmadi.')
       setAuthenticated(true)
-      if (onLoadVisitors) await onLoadVisitors(pin)
+      setError('')
+      if (onLoadVisitors) {
+        try {
+          await onLoadVisitors(pin)
+        } catch (loadError) {
+          setError(loadError.message || 'Mehmonlar ro‘yxatini yuklab bo‘lmadi.')
+        }
+      }
     } catch (authError) {
       setError(authError.message || 'PIN kod noto‘g‘ri')
     } finally {
