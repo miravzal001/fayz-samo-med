@@ -6,6 +6,7 @@ import aiDoctorHandler from './api/ai-doctor/chat.js'
 import verifyAdminHandler from './api/admin/verify.js'
 import commentsHandler from './api/comments.js'
 import deleteCommentHandler from './api/comments/[id].js'
+import visitorsHandler from './api/visitors.js'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -25,6 +26,7 @@ const chatLimiter = rateLimit({
 })
 
 const localReviewsFile = path.resolve('data/local-reviews.json')
+const localVisitorsFile = path.resolve('data/local-visitors.json')
 
 async function readLocalReviews() {
   try {
@@ -39,6 +41,21 @@ async function readLocalReviews() {
 async function writeLocalReviews(reviews) {
   await fs.mkdir(path.dirname(localReviewsFile), { recursive: true })
   await fs.writeFile(localReviewsFile, JSON.stringify(reviews, null, 2), 'utf8')
+}
+
+async function readLocalVisitors() {
+  try {
+    const content = await fs.readFile(localVisitorsFile, 'utf8')
+    const visitors = JSON.parse(content)
+    return Array.isArray(visitors) ? visitors : []
+  } catch {
+    return []
+  }
+}
+
+async function writeLocalVisitors(visitors) {
+  await fs.mkdir(path.dirname(localVisitorsFile), { recursive: true })
+  await fs.writeFile(localVisitorsFile, JSON.stringify(visitors, null, 2), 'utf8')
 }
 
 app.get('/api/health', (_request, response) => response.json({ ok: true }))
@@ -69,6 +86,32 @@ app.all('/api/comments', async (request, response) => {
     reviews.unshift(comment)
     await writeLocalReviews(reviews)
     return response.status(201).json({ comment })
+  }
+
+  return response.status(405).json({ error: 'Method not allowed' })
+})
+app.all('/api/visitors', async (request, response) => {
+  if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) return visitorsHandler(request, response)
+
+  if (request.method === 'POST') {
+    const name = String(request.body?.name || '').trim().slice(0, 60)
+    const phone = String(request.body?.phone || '').trim().slice(0, 30)
+    if (name.length < 2 || phone.replace(/\D/g, '').length < 9) {
+      return response.status(400).json({ error: 'Ism va to‘g‘ri telefon raqam kiriting.' })
+    }
+    const visitor = { id: randomUUID(), name, phone, created_at: new Date().toISOString() }
+    const visitors = await readLocalVisitors()
+    visitors.unshift(visitor)
+    await writeLocalVisitors(visitors)
+    return response.status(201).json({ visitor })
+  }
+
+  if (request.method === 'GET') {
+    const adminPin = process.env.ADMIN_PIN || '123456'
+    if (String(request.headers['x-admin-pin'] || '') !== adminPin) {
+      return response.status(401).json({ error: 'Admin PIN tasdiqlanmadi.' })
+    }
+    return response.json({ visitors: await readLocalVisitors() })
   }
 
   return response.status(405).json({ error: 'Method not allowed' })

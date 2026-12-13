@@ -69,6 +69,16 @@ function App() {
   const [form, setForm] = useState({ name: '', text: '', rating: 5 })
   const [reviewStatus, setReviewStatus] = useState('')
   const [showAllComments, setShowAllComments] = useState(false)
+  const [visitor, setVisitor] = useState(() => {
+    try {
+      return JSON.parse(sessionStorage.getItem('fayz-samo-visitor') || 'null')
+    } catch {
+      return null
+    }
+  })
+  const [visitorForm, setVisitorForm] = useState({ name: '', phone: '' })
+  const [visitorStatus, setVisitorStatus] = useState('')
+  const [visitors, setVisitors] = useState([])
   const [isVideoMuted, setIsVideoMuted] = useState(true)
   const [isAIDoctorOpen, setIsAIDoctorOpen] = useState(false)
   const [isAdminOpen, setIsAdminOpen] = useState(false)
@@ -97,6 +107,7 @@ function App() {
   const priceList = adminData.prices
   const clinic = adminData.clinic
   const visibleComments = showAllComments ? comments : comments.slice(0, 3)
+  const visitorInitial = visitor?.name?.trim()?.charAt(0)?.toLocaleUpperCase('uz-UZ') || ''
 
   useEffect(() => {
     let active = true
@@ -146,6 +157,46 @@ function App() {
     }
   }
 
+  const submitVisitor = async (event) => {
+    event.preventDefault()
+    const name = visitorForm.name.trim()
+    const phone = visitorForm.phone.trim()
+    if (name.length < 2) {
+      setVisitorStatus('Iltimos, ismingizni to‘liq kiriting.')
+      return
+    }
+    const phoneDigits = phone.replace(/\D/g, '')
+    if (phoneDigits.length < 9) {
+      setVisitorStatus('Iltimos, to‘g‘ri telefon raqam kiriting.')
+      return
+    }
+
+    setVisitorStatus('Ma’lumot yuborilmoqda...')
+    try {
+      const response = await fetch('/api/visitors', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, phone }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Ma’lumotni saqlab bo‘lmadi.')
+      const savedVisitor = data.visitor || { name, phone }
+      sessionStorage.setItem('fayz-samo-visitor', JSON.stringify(savedVisitor))
+      setVisitor(savedVisitor)
+      setVisitorStatus('')
+      setVisitorForm({ name: '', phone: '' })
+    } catch (error) {
+      setVisitorStatus(error.message || 'Ma’lumot yuborilmadi. Qayta urinib ko‘ring.')
+    }
+  }
+
+  const loadVisitors = async (pin) => {
+    const response = await fetch('/api/visitors', { headers: { 'x-admin-pin': pin } })
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || 'Mehmonlar ro‘yxatini yuklab bo‘lmadi.')
+    setVisitors(Array.isArray(data.visitors) ? data.visitors : [])
+  }
+
   const deleteComment = async (commentId, pin) => {
     const response = await fetch(`/api/comments/${encodeURIComponent(commentId)}`, {
       method: 'DELETE',
@@ -158,6 +209,45 @@ function App() {
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800">
+      {!visitor && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/70 p-5 backdrop-blur-md">
+          <form onSubmit={submitVisitor} className="w-full max-w-md rounded-[24px] bg-white p-6 shadow-2xl">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-2xl font-black text-brand-700">F</div>
+            <h2 className="mt-5 text-2xl font-black text-slate-900">Xush kelibsiz!</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">Saytimizdan foydalanish uchun ism va telefon raqamingizni kiriting.</p>
+            <label className="mt-5 block text-sm font-bold text-slate-700">Ismingiz
+              <input
+                value={visitorForm.name}
+                onChange={(event) => setVisitorForm((current) => ({ ...current, name: event.target.value }))}
+                className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none focus:border-brand-500"
+                placeholder="Masalan, Aziz"
+                autoComplete="name"
+                maxLength={60}
+              />
+            </label>
+            <label className="mt-4 block text-sm font-bold text-slate-700">Telefon raqamingiz
+              <input
+                type="tel"
+                value={visitorForm.phone}
+                onChange={(event) => setVisitorForm((current) => ({ ...current, phone: event.target.value }))}
+                className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3 font-normal outline-none focus:border-brand-500"
+                placeholder="+998 90 123 45 67"
+                autoComplete="tel"
+                maxLength={30}
+              />
+            </label>
+            {visitorStatus && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{visitorStatus}</p>}
+            <button type="submit" className="mt-5 w-full rounded-xl bg-brand-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-brand-700">Saytga kirish</button>
+          </form>
+        </div>
+      )}
+
+      {visitorInitial && (
+        <div className="fixed right-4 top-4 z-[70] flex items-center gap-2 rounded-full border border-slate-200 bg-white/95 py-1 pl-1 pr-3 shadow-lg backdrop-blur-md" title={visitor.name}>
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-600 text-base font-black text-white">{visitorInitial}</div>
+          <span className="hidden max-w-28 truncate text-sm font-bold text-slate-800 sm:block">{visitor.name}</span>
+        </div>
+      )}
       <header className="sticky top-0 z-50 border-b border-slate-200 bg-white/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 lg:px-8">
           <div className="flex items-center gap-3">
@@ -676,6 +766,8 @@ function App() {
           onSave={saveAdminData}
           comments={comments}
           onDeleteComment={deleteComment}
+          visitors={visitors}
+          onLoadVisitors={loadVisitors}
         />
       )}
     </div>

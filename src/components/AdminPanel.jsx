@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Building2, Plus, Save, Settings, Trash2, UserRound, X } from 'lucide-react'
 
-export default function AdminPanel({ open, onClose, doctors, prices, clinic, onSave, comments, onDeleteComment }) {
+export default function AdminPanel({ open, onClose, doctors, prices, clinic, onSave, comments, onDeleteComment, visitors, onLoadVisitors }) {
   const [pin, setPin] = useState('')
   const [authenticated, setAuthenticated] = useState(false)
   const [authenticating, setAuthenticating] = useState(false)
@@ -27,6 +27,7 @@ export default function AdminPanel({ open, onClose, doctors, prices, clinic, onS
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Admin panelga kirib bo‘lmadi.')
       setAuthenticated(true)
+      if (onLoadVisitors) await onLoadVisitors(pin)
     } catch (authError) {
       setError(authError.message || 'PIN kod noto‘g‘ri')
     } finally {
@@ -132,6 +133,7 @@ export default function AdminPanel({ open, onClose, doctors, prices, clinic, onS
           <a href="#admin-doctors" className="mt-1 flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50"><UserRound size={17} /> Doktorlar</a>
           <a href="#admin-prices" className="mt-1 flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50"><Settings size={17} /> Narxlar</a>
           <a href="#admin-comments" className="mt-1 flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50"><Trash2 size={17} /> Izohlar</a>
+          <a href="#admin-visitors" className="mt-1 flex items-center gap-3 rounded-xl px-3 py-3 text-sm font-bold text-slate-600 hover:bg-slate-50"><UserRound size={17} /> Mehmonlar</a>
         </aside>
 
         <main className="space-y-5 pb-10">
@@ -169,6 +171,26 @@ export default function AdminPanel({ open, onClose, doctors, prices, clinic, onS
                   <input value={price.price} onChange={(event) => updatePrice(index, 'price', event.target.value)} className="rounded-lg border border-slate-200 px-3 py-2.5 text-sm outline-none" />
                 </div>
               ))}
+            </div>
+          </section>
+
+          <section id="admin-visitors" className="rounded-2xl border border-slate-200 bg-white p-5">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-lg font-black text-slate-900">Sayt mehmonlari</p>
+                <p className="mt-1 text-sm text-slate-500">Ism, telefon va saytga kirish vaqti.</p>
+              </div>
+              <span className="rounded-full bg-slate-100 px-3 py-1 text-sm font-bold text-slate-600">{visitors?.length || 0}</span>
+            </div>
+            <div className="mt-5 space-y-3">
+              {visitors?.map((item) => (
+                <article key={item.id} className="grid gap-2 rounded-xl border border-slate-200 p-4 sm:grid-cols-[1fr_1fr_1fr] sm:items-center">
+                  <p className="font-bold text-slate-900">{item.name}</p>
+                  <a href={`tel:${item.phone}`} className="text-sm font-semibold text-brand-700">{item.phone}</a>
+                  <time className="text-sm text-slate-500">{item.created_at ? new Date(item.created_at).toLocaleString('uz-UZ') : '-'}</time>
+                </article>
+              ))}
+              {!visitors?.length && <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-500">Hozircha mehmon ma’lumotlari yo‘q.</p>}
             </div>
           </section>
 
