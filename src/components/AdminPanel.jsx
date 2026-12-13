@@ -20,11 +20,20 @@ export default function AdminPanel({ open, onClose, doctors, prices, clinic, onS
     setError('')
     try {
       const response = await fetch('/api/admin/verify', {
-        method: 'POST',
+        method: 'POST',        
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ pin }),
+        cache: 'no-store',
       })
-      const data = await response.json()
+      const rawText = await response.text()
+      let data = {}
+      if (rawText) {
+        try {
+          data = JSON.parse(rawText)
+        } catch {
+          throw new Error('Serverdan to‘g‘ri javob kelmadi. Brauzer sahifasini yangilang.')
+        }
+      }
       if (!response.ok) throw new Error(data.error || 'Admin panelga kirib bo‘lmadi.')
       setAuthenticated(true)
       if (onLoadVisitors) await onLoadVisitors(pin)
