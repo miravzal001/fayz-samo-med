@@ -20,7 +20,7 @@ export default function AdminPanel({ open, onClose, doctors, prices, clinic, onS
     setError('')
     try {
       const response = await fetch('/api/admin/verify', {
-        method: 'POST',        
+        method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ pin }),
         cache: 'no-store',
