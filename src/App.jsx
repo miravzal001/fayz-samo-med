@@ -71,7 +71,7 @@ function App() {
   const [showAllComments, setShowAllComments] = useState(false)
   const [visitor, setVisitor] = useState(() => {
     try {
-      return JSON.parse(sessionStorage.getItem('fayz-samo-visitor') || 'null')
+      return JSON.parse(localStorage.getItem('fayz-samo-visitor') || 'null')
     } catch {
       return null
     }
@@ -165,13 +165,12 @@ function App() {
       setVisitorStatus('Iltimos, ismingizni to‘liq kiriting.')
       return
     }
-    const phoneDigits = phone.replace(/\D/g, '')
-    if (phoneDigits.length < 9) {
-      setVisitorStatus('Iltimos, to‘g‘ri telefon raqam kiriting.')
+    if (phone && phone.replace(/\D/g, '').length < 9) {
+      setVisitorStatus('Iltimos, to‘g‘ri telefon raqam kiriting yoki maydonni bo‘sh qoldiring.')
       return
     }
 
-    setVisitorStatus('Ma’lumot yuborilmoqda...')
+    setVisitorStatus('Ma’lumot saqlanmoqda...')
     try {
       const response = await fetch('/api/visitors', {
         method: 'POST',
@@ -181,7 +180,7 @@ function App() {
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Ma’lumotni saqlab bo‘lmadi.')
       const savedVisitor = data.visitor || { name, phone }
-      sessionStorage.setItem('fayz-samo-visitor', JSON.stringify(savedVisitor))
+      localStorage.setItem('fayz-samo-visitor', JSON.stringify(savedVisitor))
       setVisitor(savedVisitor)
       setVisitorStatus('')
       setVisitorForm({ name: '', phone: '' })
@@ -214,7 +213,7 @@ function App() {
           <form onSubmit={submitVisitor} className="w-full max-w-md rounded-[24px] bg-white p-6 shadow-2xl">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-2xl font-black text-brand-700">F</div>
             <h2 className="mt-5 text-2xl font-black text-slate-900">Xush kelibsiz!</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-600">Saytimizdan foydalanish uchun ism va telefon raqamingizni kiriting.</p>
+            <p className="mt-2 text-sm leading-6 text-slate-600">Saytimizdan foydalanish uchun ismingizni kiriting. Telefon raqami ixtiyoriy.</p>
             <label className="mt-5 block text-sm font-bold text-slate-700">Ismingiz
               <input
                 value={visitorForm.name}
@@ -225,7 +224,7 @@ function App() {
                 maxLength={60}
               />
             </label>
-            <label className="mt-4 block text-sm font-bold text-slate-700">Telefon raqamingiz
+            <label className="mt-4 block text-sm font-bold text-slate-700">Telefon raqamingiz <span className="font-normal text-slate-400">(ixtiyoriy)</span>
               <input
                 type="tel"
                 value={visitorForm.phone}

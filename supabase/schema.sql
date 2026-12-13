@@ -13,7 +13,7 @@ alter table public.reviews enable row level security;
 create table if not exists public.visitors (
   id uuid primary key default gen_random_uuid(),
   name text not null check (char_length(name) between 2 and 60),
-  phone text not null check (char_length(phone) between 9 and 30),
+  phone text not null default '' check (phone = '' or char_length(phone) between 9 and 30),
   created_at timestamptz not null default now()
 );
 

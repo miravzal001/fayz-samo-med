@@ -96,7 +96,7 @@ app.all('/api/visitors', async (request, response) => {
   if (request.method === 'POST') {
     const name = String(request.body?.name || '').trim().slice(0, 60)
     const phone = String(request.body?.phone || '').trim().slice(0, 30)
-    if (name.length < 2 || phone.replace(/\D/g, '').length < 9) {
+    if (name.length < 2 || (phone && phone.replace(/\D/g, '').length < 9)) {
       return response.status(400).json({ error: 'Ism va to‘g‘ri telefon raqam kiriting.' })
     }
     const visitor = { id: randomUUID(), name, phone, created_at: new Date().toISOString() }
