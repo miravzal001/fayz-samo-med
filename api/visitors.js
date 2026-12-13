@@ -1,4 +1,7 @@
 import { getAdminPin } from './_adminPin.js'
+import { randomUUID } from 'node:crypto'
+
+const visitorFallback = new Map()
 
 function safeEqual(left, right) {
   if (typeof left !== 'string' || typeof right !== 'string' || left.length !== right.length) return false
@@ -10,7 +13,28 @@ function safeEqual(left, right) {
 export default async function handler(request, response) {
   const url = process.env.SUPABASE_URL?.replace(/\/$/, '')
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY
-  if (!url || !key) return response.status(503).json({ error: 'Mehmonlar bazasi serverda sozlanmagan.' })
+  if (!url || !key) {
+    if (request.method === 'POST') {
+      const name = String(request.body?.name || '').trim().slice(0, 60)
+      const phone = String(request.body?.phone || '').trim().slice(0, 30)
+      if (name.length < 2 || phone.replace(/\D/g, '').length < 9) {
+        return response.status(400).json({ error: 'Ism va to‘g‘ri telefon raqam kiriting.' })
+      }
+      const visitor = { id: randomUUID(), name, phone, created_at: new Date().toISOString() }
+      visitorFallback.set(visitor.id, visitor)
+      return response.status(201).json({ visitor })
+    }
+
+    if (request.method === 'GET') {
+      const adminPin = getAdminPin()
+      if (!safeEqual(String(request.headers['x-admin-pin'] || ''), adminPin)) {
+        return response.status(401).json({ error: 'Admin PIN tasdiqlanmadi.' })
+      }
+      return response.status(200).json({ visitors: [...visitorFallback.values()].reverse() })
+    }
+
+    return response.status(405).json({ error: 'Method not allowed' })
+  }
 
   const headers = {
     apikey: key,
