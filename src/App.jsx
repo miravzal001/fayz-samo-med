@@ -477,14 +477,14 @@ function App() {
             <h2 className="mt-3 text-3xl font-black text-slate-900 md:text-4xl">Bemorlarimiz uchun to‘liq xizmat ko‘rsatamiz</h2>
           </div>
 
-          <div data-stagger className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-4">
             {services.map((service) => (
-              <div key={service.title} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-1 hover:shadow-soft">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-2xl shadow-sm">
+              <div key={service.title} className="min-h-[220px] rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-brand-200 hover:shadow-soft sm:p-6">
+                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-brand-50 text-2xl shadow-sm sm:h-14 sm:w-14 sm:rounded-2xl">
                   {service.icon}
                 </div>
-                <h3 className="mt-5 text-xl font-bold text-slate-900">{service.title}</h3>
-                <p className="mt-3 text-sm leading-7 text-slate-600">{service.text}</p>
+                <h3 className="mt-4 text-lg font-bold text-slate-900 sm:mt-5 sm:text-xl">{service.title}</h3>
+                <p className="mt-2 text-sm leading-6 text-slate-600 sm:mt-3 sm:leading-7">{service.text}</p>
               </div>
             ))}
           </div>
