@@ -6,7 +6,7 @@ import AIDoctor from './components/AIDoctor'
 import AdminPanel from './components/AdminPanel'
 import logo from './assets/logo.png'
 import ins from './assets/instagram.png'
-import RASM from './assets/RASM.png'
+import clinicPhoto from './assets/fayz-samo-med-clinic.jpg'
 import heroVideo from './assets/SaveVid_Net_AQPGb9ybUaD9Kf1Hlm9pTBfycYaDrg_OSrIYlMRpuyLhu7WDZUS.mp4'
 import jasur from './assets/jasur.png'
 import abror from './assets/abror.png'
@@ -462,8 +462,8 @@ function App() {
                 </div>
 
                 <img
-                  src={RASM}
-                  alt="Clinic doctor consultation"
+                  src={clinicPhoto}
+                  alt="FAYZ SAMO MED klinikasining tashqi ko‘rinishi"
                   className="h-[520px] w-full rounded-[24px] object-cover"
                 />
               </div>
