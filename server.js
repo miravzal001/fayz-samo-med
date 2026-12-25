@@ -7,6 +7,8 @@ import verifyAdminHandler from './api/admin/verify.js'
 import commentsHandler from './api/comments.js'
 import deleteCommentHandler from './api/comments/[id].js'
 import visitorsHandler from './api/visitors.js'
+import settingsHandler from './api/settings.js'
+import { getAdminPin } from './api/_adminPin.js'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -27,6 +29,20 @@ const chatLimiter = rateLimit({
 
 const localReviewsFile = path.resolve('data/local-reviews.json')
 const localVisitorsFile = path.resolve('data/local-visitors.json')
+const localSettingsFile = path.resolve('data/local-settings.json')
+
+async function readLocalSettings() {
+  try {
+    return JSON.parse(await fs.readFile(localSettingsFile, 'utf8'))
+  } catch {
+    return null
+  }
+}
+
+async function writeLocalSettings(settings) {
+  await fs.mkdir(path.dirname(localSettingsFile), { recursive: true })
+  await fs.writeFile(localSettingsFile, JSON.stringify(settings, null, 2), 'utf8')
+}
 
 async function readLocalReviews() {
   try {
@@ -60,6 +76,22 @@ async function writeLocalVisitors(visitors) {
 
 app.get('/api/health', (_request, response) => response.json({ ok: true }))
 app.post('/api/ai-doctor/chat', chatLimiter, aiDoctorHandler)
+app.all('/api/settings', async (request, response) => {
+  if (process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY) return settingsHandler(request, response)
+
+  if (request.method === 'GET') return response.json({ settings: await readLocalSettings() })
+  if (request.method !== 'PUT') return response.status(405).json({ error: 'Method not allowed' })
+  if (String(request.headers['x-admin-pin'] || '') !== getAdminPin()) {
+    return response.status(401).json({ error: 'Admin PIN tasdiqlanmadi.' })
+  }
+
+  const settings = request.body?.settings
+  if (!settings || !Array.isArray(settings.doctors) || !Array.isArray(settings.prices) || !settings.clinic) {
+    return response.status(400).json({ error: 'Saqlanadigan klinika ma’lumotlari noto‘g‘ri.' })
+  }
+  await writeLocalSettings(settings)
+  return response.json({ settings })
+})
 app.all('/api/admin/verify', (request, response) => {
   if (process.env.ADMIN_PIN || process.env.SUPABASE_URL) return verifyAdminHandler(request, response)
   if (request.method !== 'POST') return response.status(405).json({ error: 'Faqat POST so‘rovi qabul qilinadi.' })

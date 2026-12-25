@@ -18,3 +18,11 @@ create table if not exists public.visitors (
 );
 
 alter table public.visitors enable row level security;
+
+create table if not exists public.site_settings (
+  id text primary key check (id = 'main'),
+  settings jsonb not null,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.site_settings enable row level security;

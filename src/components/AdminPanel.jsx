@@ -11,6 +11,8 @@ export default function AdminPanel({ open, onClose, doctors, prices, clinic, onS
   const [draftClinic, setDraftClinic] = useState(clinic)
   const [error, setError] = useState('')
   const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
   const [deletingCommentId, setDeletingCommentId] = useState(null)
   const panelRef = useRef(null)
 
@@ -105,10 +107,18 @@ export default function AdminPanel({ open, onClose, doctors, prices, clinic, onS
     )))
   }
 
-  const saveChanges = () => {
-    onSave({ doctors: draftDoctors, prices: draftPrices, clinic: draftClinic })
-    setSaved(true)
-    window.setTimeout(() => setSaved(false), 1800)
+  const saveChanges = async () => {
+    setSaving(true)
+    setSaveError('')
+    try {
+      await onSave({ doctors: draftDoctors, prices: draftPrices, clinic: draftClinic }, pin)
+      setSaved(true)
+      window.setTimeout(() => setSaved(false), 2200)
+    } catch (saveError) {
+      setSaveError(saveError.message || 'Saqlashda xatolik yuz berdi.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   const closePanel = () => {
@@ -151,10 +161,11 @@ export default function AdminPanel({ open, onClose, doctors, prices, clinic, onS
         <div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white"><Settings size={19} /></div><p className="font-black text-slate-900">Admin panel</p></div>
         <div className="flex items-center gap-2">
           {saved && <span className="text-sm font-bold text-emerald-600">Saqlandi</span>}
-          <button type="button" onClick={saveChanges} className="flex items-center gap-2 rounded-xl bg-[#2D68C4] px-4 py-2.5 text-sm font-bold text-white"><Save size={17} /> Saqlash</button>
+          <button type="button" onClick={saveChanges} disabled={saving} className="flex items-center gap-2 rounded-xl bg-[#2D68C4] px-4 py-2.5 text-sm font-bold text-white disabled:opacity-60"><Save size={17} /> {saving ? 'Saqlanmoqda...' : 'Saqlash'}</button>
           <button type="button" onClick={closePanel} className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500"><X size={19} /></button>
         </div>
       </div>
+      {saveError && <p role="alert" className="mx-auto mt-3 max-w-7xl rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{saveError}</p>}
 
       <div className="mx-auto grid h-[calc(100%-64px)] max-w-7xl gap-5 overflow-y-auto p-4 md:grid-cols-[220px_1fr] md:p-6">
         <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-3">
@@ -170,6 +181,7 @@ export default function AdminPanel({ open, onClose, doctors, prices, clinic, onS
             <p className="text-lg font-black text-slate-900">Klinika ma’lumotlari</p>
             <div className="mt-5 grid gap-4 md:grid-cols-2">
               <label className="text-sm font-bold text-slate-700">Klinika nomi<input value={draftClinic.name} onChange={(event) => setDraftClinic({ ...draftClinic, name: event.target.value })} className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-3 font-normal outline-none focus:border-[#2D68C4]" /></label>
+              <label className="text-sm font-bold text-slate-700">Bemorlar soni<input value={draftClinic.patientCount || ''} onChange={(event) => setDraftClinic({ ...draftClinic, patientCount: event.target.value })} className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-3 font-normal outline-none focus:border-[#2D68C4]" placeholder="Masalan, 800+" /></label>
               <label className="text-sm font-bold text-slate-700">Ish vaqti<input value={draftClinic.workTime} onChange={(event) => setDraftClinic({ ...draftClinic, workTime: event.target.value })} className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-3 font-normal outline-none focus:border-[#2D68C4]" /></label>
               <label className="text-sm font-bold text-slate-700 md:col-span-2">Manzil<input value={draftClinic.address} onChange={(event) => setDraftClinic({ ...draftClinic, address: event.target.value })} className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-3 font-normal outline-none focus:border-[#2D68C4]" /></label>
               <label className="text-sm font-bold text-slate-700 md:col-span-2">Telegram havola<input value={draftClinic.telegram} onChange={(event) => setDraftClinic({ ...draftClinic, telegram: event.target.value })} className="mt-2 w-full rounded-xl border border-slate-200 px-3 py-3 font-normal outline-none focus:border-[#2D68C4]" /></label>

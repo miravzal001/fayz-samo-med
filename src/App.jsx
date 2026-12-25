@@ -86,26 +86,32 @@ function App() {
   const [isAdminOpen, setIsAdminOpen] = useState(false)
   const pageRef = useRef(null)
   const visitorPanelRef = useRef(null)
-  const [adminData, setAdminData] = useState(() => {
-    const saved = localStorage.getItem('fayz-samo-admin')
-    if (saved) {
-      try {
-        return JSON.parse(saved)
-      } catch {
-        localStorage.removeItem('fayz-samo-admin')
-      }
-    }
-    return {
-      doctors: defaultDoctors,
-      prices: defaultPrices,
-      clinic: {
-        name: 'FAYZ SAMO MED',
-        address: 'Toshkent shahri, Sergeli 2-bekat oldida',
-        workTime: '24/7 — har kuni ochiq',
-        telegram: 'https://t.me/fayzsamomed',
-      },
-    }
-  })
+  const defaultAdminData = {
+    doctors: defaultDoctors,
+    prices: defaultPrices,
+    clinic: {
+      name: 'FAYZ SAMO MED',
+      address: 'Toshkent shahri, Sergeli 2-bekat oldida',
+      workTime: '24/7 — har kuni ochiq',
+      telegram: 'https://t.me/fayzsamomed',
+      patientCount: '800+',
+    },
+  }
+  const [adminData, setAdminData] = useState(defaultAdminData)
+
+  useEffect(() => {
+    let active = true
+    fetch('/api/settings', { cache: 'no-store' })
+      .then(async (response) => {
+        const data = await response.json()
+        if (!response.ok) throw new Error(data.error || 'Klinika sozlamalarini yuklab bo‘lmadi.')
+        if (active && data.settings) setAdminData(data.settings)
+      })
+      .catch((error) => {
+        if (active) console.error('Klinika sozlamalari yuklanmadi:', error.message)
+      })
+    return () => { active = false }
+  }, [])
 
   const doctors = adminData.doctors
   const priceList = adminData.prices
@@ -195,9 +201,15 @@ function App() {
     }).catch(() => {})
   }, [visitor])
 
-  const saveAdminData = (data) => {
-    setAdminData(data)
-    localStorage.setItem('fayz-samo-admin', JSON.stringify(data))
+  const saveAdminData = async (data, pin) => {
+    const response = await fetch('/api/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'x-admin-pin': pin },
+      body: JSON.stringify({ settings: data }),
+    })
+    const result = await response.json()
+    if (!response.ok) throw new Error(result.error || 'Klinika sozlamalarini saqlab bo‘lmadi.')
+    setAdminData(result.settings || data)
   }
 
   const handleSubmit = async (event) => {
@@ -327,7 +339,7 @@ function App() {
               <img src={logo} alt="FAYZ SAMO MED" className="h-full w-full object-cover" />
             </div>
             <div>
-              <p className="text-lg font-extrabold tracking-tight text-slate-900">FAYZ SAMO MED</p>
+              <p className="text-lg font-extrabold tracking-tight text-slate-900">{clinic.name}</p>
               <p className="text-xs text-slate-500">Klinikasi</p>
             </div>
           </div>
@@ -391,7 +403,7 @@ function App() {
                 Siz uchun qulay va ishonchli tibbiy xizmat.
               </h1>
               <p data-hero-entrance className="mt-6 max-w-lg text-lg leading-8 text-slate-100/90">
-                FAYZ SAMO MED klinikasi tajribali shifokorlar, zamonaviy diagnostika va individual yondashuv orqali har bir bemorga sifatli tibbiy xizmat ko‘rsatadi.
+                {clinic.name} klinikasi tajribali shifokorlar, zamonaviy diagnostika va individual yondashuv orqali har bir bemorga sifatli tibbiy xizmat ko‘rsatadi.
               </p>
 
               <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -423,7 +435,7 @@ function App() {
                   <p className="mt-1 text-sm text-slate-100">FILYAL </p>
                 </div>
                 <div className="rounded-2xl border border-white/30 bg-white/15 p-4 shadow-sm backdrop-blur-sm">
-                  <p className="text-2xl font-black text-white">800+</p>
+                  <p className="text-2xl font-black text-white">{clinic.patientCount || '800+'}</p>
                   <p className="mt-1 text-sm text-slate-100">Bemorlar</p>
                 </div>
                 <div className="rounded-2xl border border-white/30 bg-white/15 p-4 shadow-sm backdrop-blur-sm">
@@ -449,7 +461,7 @@ function App() {
                     </span>
                   </div>
                   <div className="mt-4 flex items-center justify-between text-sm text-slate-600">
-                    <span>ish vaqti 24\7</span>
+                    <span>Ish vaqti {clinic.workTime}</span>
                     <a
                       href="https://t.me/fayzsamomed"
                       target="_blank"
@@ -531,7 +543,7 @@ function App() {
 
               <div data-stagger className="grid grid-cols-3 border-y border-slate-200">
                 {[
-                  { number: '01', title: 'Bog‘laning', text: 'Telefon yoki Instagram orqali qulay vaqtni tanlang.' },
+                  { number: '01', title: 'Bog‘laning', text: 'Telegram yoki telefon orqali qulay vaqtni tanlang.' },
                   { number: '02', title: 'Tekshiruv', text: 'Mutaxassis bemorning holatini batafsil ko‘rib chiqadi.' },
                   { number: '03', title: 'Reja', text: 'Natijalar asosida individual davolash yo‘nalishi belgilanadi.' },
                 ].map((step, index) => (
@@ -740,7 +752,7 @@ function App() {
                     </div>
                     <div>
                       <p className="text-sm text-slate-500">Manzil</p>
-                      <p className="mt-1 font-bold text-slate-900">Toshkent shahri, Sergeli 2-bekat oldida</p>
+                      <p className="mt-1 font-bold text-slate-900">{clinic.address}</p>
                     </div>
                   </div>
 
@@ -750,7 +762,7 @@ function App() {
                     </div>
                     <div>
                       <p className="text-sm text-slate-500">Ish vaqti</p>
-                      <p className="mt-1 font-bold text-slate-900">24/7 — har kuni ochiq</p>
+                      <p className="mt-1 font-bold text-slate-900">{clinic.workTime}</p>
                     </div>
                   </div>
                 </div>
@@ -784,7 +796,7 @@ function App() {
       <footer id="contact" className="bg-slate-950 text-slate-300">
         <div className="mx-auto grid max-w-7xl gap-10 px-5 py-12 lg:grid-cols-3 lg:px-8">
           <div>
-            <p className="text-2xl font-black text-white">FAYZ SAMO MED</p>
+            <p className="text-2xl font-black text-white">{clinic.name}</p>
             <p className="mt-3 max-w-md text-sm leading-7 text-slate-400">
               O‘zingizga yaqin va ishonchli klinikaga murojaat qiling. Biz har bir bemorga ehtiyotkorlik va g’amxo‘rlik bilan yondashamiz.
             </p>
@@ -793,7 +805,7 @@ function App() {
           <div>
             <p className="text-lg font-bold text-white">Kontaktlar</p>
             <ul className="mt-4 space-y-2 text-sm text-slate-400">
-              <li>📍 Toshkent shahri, sergili 2-bekad oldida </li>
+              <li>📍 {clinic.address}</li>
               <li>
                 <a href="https://t.me/fayzsamomed" target="_blank" rel="noreferrer" className="text-slate-300 hover:text-white">
                   Telegram: @fayzsamomed
@@ -811,7 +823,7 @@ function App() {
           <div>
             <p className="text-lg font-bold text-white">Ish vaqti</p>
             <ul className="mt-4 space-y-2 text-sm text-slate-400">
-              <li>24\7</li>
+              <li>{clinic.workTime}</li>
             </ul>
           </div>
         </div>
