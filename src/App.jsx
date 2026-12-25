@@ -183,6 +183,18 @@ function App() {
     return () => { active = false }
   }, [])
 
+  useEffect(() => {
+    if (!visitor || localStorage.getItem('fayz-samo-visitor-synced') === 'true') return
+
+    fetch('/api/visitors', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: visitor.name, phone: visitor.phone || '' }),
+    }).then((response) => {
+      if (response.ok) localStorage.setItem('fayz-samo-visitor-synced', 'true')
+    }).catch(() => {})
+  }, [visitor])
+
   const saveAdminData = (data) => {
     setAdminData(data)
     localStorage.setItem('fayz-samo-admin', JSON.stringify(data))
@@ -241,6 +253,7 @@ function App() {
       if (!response.ok) throw new Error(data.error || 'Ma’lumotni saqlab bo‘lmadi.')
       const savedVisitor = data.visitor || { name, phone }
       localStorage.setItem('fayz-samo-visitor', JSON.stringify(savedVisitor))
+      localStorage.setItem('fayz-samo-visitor-synced', 'true')
       setVisitor(savedVisitor)
       setVisitorStatus('')
       setVisitorForm({ name: '', phone: '' })
