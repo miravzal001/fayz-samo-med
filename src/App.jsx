@@ -438,7 +438,7 @@ function App() {
               <div className="absolute -right-5 bottom-8 h-40 w-40 rounded-full bg-cyan-100 blur-3xl" />
 
               <div className="relative overflow-hidden rounded-[32px] border border-white/30 bg-white/10 p-4 shadow-soft backdrop-blur-sm">
-                <div className="absolute left-6 right-6 top-6 z-10 rounded-2xl border border-white/60 bg-white/75 p-4 shadow-lg backdrop-blur-md">
+                <div className="absolute bottom-10 left-6 right-6 z-10 rounded-2xl border border-white/60 bg-white/75 p-4 shadow-lg backdrop-blur-md">
                   <div className="flex items-center justify-between gap-4">
                     <div>
                       <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Bugun</p>
